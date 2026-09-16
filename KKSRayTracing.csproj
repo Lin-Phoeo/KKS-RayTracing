@@ -24,5 +24,8 @@
     <Reference Include="UnityEngine.IMGUIModule">
       <HintPath>D:\Koikatsu Sunshine\CharaStudio_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>D:\Koikatsu Sunshine\CharaStudio_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>
