@@ -33,7 +33,47 @@ This means C# try-catch CANNOT catch it.
 4. **DepthTextureMode.DepthNormals** - Setting this in OnPreRender may cause issues if camera setup is not ready.
    - Fix: Wrapped in try-catch
 
-## v1.1.1 Changes
+## ROOT CAUSE FOUND (2026-09-16)
+
+The crash was NOT caused by the plugin. It was caused by **NVIDIA Overlay (NVIDIA App/GeForce Experience in-game overlay)**.
+
+### Evidence
+- Crash: `0xc0000005` in `UnityPlayer.dll` at offset `0x18dbc0`
+- Player.log showed D3D11 device created successfully, then `Internal-ErrorShader.shader could not be loaded` x3, then Crash
+- `nvspcap64.dll` (NVIDIA capture/overlay DLL) was in the loaded module list
+- Killing `NVIDIA Overlay.exe` process immediately before launching the game resolved the crash
+- Same crash happened with NO plugins (pure vanilla game)
+- Same crash happened with ReShade disabled, BepInEx disabled, all NVIDIA DLLs removed
+
+### Why it happens
+NVIDIA Overlay injects `nvspcap64.dll` into the D3D11 device creation hook. This DLL is incompatible with Unity 2019.4.9's shader compilation path on Windows 10 25H2 (build 26200). The overlay hooks `D3D11CreateDeviceAndSwapChain`, and when Unity tries to compile its built-in shaders (Internal-ErrorShader), the hooked D3D compiler crashes.
+
+### Fix
+Use `StartStudio.bat` in the game directory, which:
+1. Kills `NVIDIA Overlay.exe` and `nvcontainer.exe`
+2. Waits 1 second
+3. Launches CharaStudio.exe
+
+Or manually:
+```
+taskkill /F /IM "NVIDIA Overlay.exe"
+taskkill /F /IM nvcontainer.exe
+```
+Then launch CharaStudio.exe.
+
+### Other dead ends tried
+- Clearing Unity shader cache, NVIDIA DXCache, GLCache
+- Disabling HVCI/Memory Integrity (registry access denied, needed reboot)
+- Win8/Win7 compatibility mode
+- force-d3d11, gpu-threads 0, singlethread
+- Removing all ReShade/BepInEx/NVIDIA DLLs
+- IFEO MitigationOptions registry
+- Reinstalling/updating NVIDIA driver
+- SFC / DISM system repair
+
+---
+
+## v1.1.1 Changes (original)
 - Moved shader loading from Awake() to Start()
 - All methods wrapped in try-catch
 - Use Paths.BepInExRootPath + "plugins" instead of Paths.PluginPath
